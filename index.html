@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Руслес — лесная индустрия 2.0</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0c110b;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            color: #e9f1e4;
+            overflow-x: hidden;
+        }
+
+        /* канвас для анимированного фона */
+        #canvas-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+            pointer-events: none;
+        }
+
+        /* градиентное наложение */
+        .overlay-grad {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 50% 30%, rgba(0,0,0,0.2), #0a0f07);
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* главный контейнер — широкий, дышащий */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            padding: 0 6%;
+            position: relative;
+            z-index: 2;
+        }
+        .hero-content {
+            max-width: 70%;
+            transform: translateY(-5%);
+        }
+        .hero-title {
+            font-size: 7vw;
+            font-weight: 800;
+            line-height: 0.95;
+            letter-spacing: -0.03em;
+        }
+        .hero-title span {
+            color: #d4b86a;
+        }
+        .hero-sub {
+            font-size: 1.3rem;
+            margin-top: 1.5rem;
+            opacity: 0.8;
+        }
+
+        /* нестандартная сетка с огромными цифрами */
+        .stats-monument {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4rem;
+            padding: 4rem 6%;
+            border-top: 1px solid rgba(212,184,106,0.3);
+            border-bottom: 1px solid rgba(212,184,106,0.3);
+            margin: 3rem 0;
+        }
+        .stat-mon {
+            flex: 1;
+            font-size: 3.8rem;
+            font-weight: 800;
+            color: #d4b86a;
+        }
+        .stat-mon small {
+            font-size: 1rem;
+            color: #b9c8a5;
+            display: block;
+        }
+
+        /* параллакс-блок с деревьями */
+        .forest-parallax {
+            height: 70vh;
+            background: url('https://images.unsplash.com/photo-1511497584788-876760111969?w=1400&h=700&fit=crop') center/cover fixed;
+            margin: 4rem 0;
+            position: relative;
+            clip-path: polygon(0% 10%, 100% 0%, 100% 90%, 0% 100%);
+        }
+        .forest-parallax::after {
+            content: '🌲🌲🌲';
+            position: absolute;
+            bottom: 20px;
+            right: 30px;
+            font-size: 2rem;
+            opacity: 0.3;
+        }
+
+        /* услуги — вращающиеся карточки при ховере */
+        .services-rotator {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+            padding: 0 6%;
+            margin: 5rem 0;
+        }
+        .rot-card {
+            background: rgba(30, 40, 25, 0.6);
+            backdrop-filter: blur(12px);
+            padding: 2rem;
+            border-radius: 2rem;
+            transition: all 0.4s cubic-bezier(0.2,0.9,0.4,1.1);
+            border: 1px solid rgba(212,184,106,0.3);
+        }
+        .rot-card:hover {
+            transform: rotate(1deg) scale(1.02);
+            border-color: #d4b86a;
+            background: rgba(40, 55, 30, 0.8);
+        }
+        .rot-card i {
+            font-size: 2.5rem;
+            color: #d4b86a;
+            margin-bottom: 1rem;
+        }
+
+        /* интерактивная карта лесозаготовок (canvas рисовалка) */
+        .map-pulp {
+            background: #0a0f07;
+            padding: 3rem 6%;
+            margin: 4rem 0;
+        }
+        .map-canvas {
+            width: 100%;
+            height: 400px;
+            background: #1c261a;
+            border-radius: 3rem;
+            position: relative;
+            overflow: hidden;
+        }
+        .map-marker {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: #d4b86a;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #d4b86a;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        /* лента с реальными цифрами (тикер на стероидах) */
+        .ticker-3d {
+            background: #1f2a1a;
+            padding: 1.5rem 0;
+            white-space: nowrap;
+            overflow: hidden;
+            font-weight: 700;
+            font-size: 1.2rem;
+            letter-spacing: 2px;
+        }
+        .ticker-3d span {
+            display: inline-block;
+            padding-left: 100%;
+            animation: tickerAnim 30s linear infinite;
+        }
+        @keyframes tickerAnim {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-100%); }
+        }
+
+        /* реквизиты — неоновая рамка */
+        .req-neon {
+            margin: 4rem 6%;
+            padding: 2rem;
+            border: 2px solid #d4b86a;
+            box-shadow: 0 0 15px rgba(212,184,106,0.3);
+            font-family: monospace;
+            background: rgba(0,0,0,0.5);
+        }
+
+        /* форма — минималистичный шедевр */
+        .form-master {
+            margin: 4rem 6%;
+            padding: 2rem;
+            background: rgba(30,40,25,0.4);
+            backdrop-filter: blur(8px);
+        }
+        .form-master input, .form-master textarea {
+            width: 100%;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            background: #1a2516;
+            border: none;
+            color: white;
+        }
+        .form-master button {
+            background: #d4b86a;
+            border: none;
+            padding: 1rem;
+            width: 100%;
+            font-weight: bold;
+            color: #0c110b;
+        }
+
+        footer {
+            text-align: center;
+            padding: 2rem;
+            font-size: 0.8rem;
+            border-top: 1px solid #2a3322;
+        }
+
+        @media (max-width: 800px) {
+            .hero-content { max-width: 100%; }
+            .hero-title { font-size: 3rem; }
+            .stats-monument { flex-direction: column; gap: 2rem; }
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="canvas-bg"></canvas>
+<div class="overlay-grad"></div>
+
+<main>
+    <div class="hero">
+        <div class="hero-content">
+            <div class="hero-title">Рус<span>лес</span></div>
+            <div class="hero-title" style="font-size: 4vw;">лесозаготовка</div>
+            <div class="hero-sub">ОКВЭД 02.20 + 16.10 — от хлыста до пиломатериала. Глубокая переработка, поставки по всей РФ.</div>
+        </div>
+    </div>
+
+    <div class="stats-monument">
+        <div class="stat-mon">5000 м³<small>пиломатериалов в год</small></div>
+        <div class="stat-mon">50+<small>отгрузок</small></div>
+        <div class="stat-mon">24/7<small>производство</small></div>
+    </div>
+
+    <!-- Блок с параллаксом -->
+    <div class="forest-parallax"></div>
+
+    <div class="services-rotator">
+        <div class="rot-card"><i class="fas fa-tree"></i> <h3>Лесозаготовки</h3><p>Собственная лесосека, харвестеры, форвардеры. ОКВЭД 02.20.</p></div>
+        <div class="rot-card"><i class="fas fa-industry"></i> <h3>Распиловка</h3><p>Ленточные пилорамы, строгание, сушка. ОКВЭД 16.10.</p></div>
+        <div class="rot-card"><i class="fas fa-cubes"></i> <h3>Пиломатериалы</h3><p>Доска обрезная, брус, евровагонка, имитация бруса.</p></div>
+        <div class="rot-card"><i class="fas fa-truck"></i> <h3>Доставка</h3><p>Собственный автопарк, отгрузка по всей России, документы.</p></div>
+    </div>
+
+    <!-- Интерактивная карта (имитация) -->
+    <div class="map-pulp">
+        <h2 style="margin-bottom:1rem;">📍 География лесозаготовок</h2>
+        <div class="map-canvas" id="forestMap" style="background-image: url('https://avatars.mds.yandex.net/get-altay/8072793/2a00000187e65ecb6479c9b56f85c76e1d31/XXL_height'); background-size: cover; background-position: center;">
+        
+            <div id="mapInfo" style="margin-top:1rem; font-family:monospace; text-align:center;"></div>
+        <div style="margin-top: 1rem; font-size:0.8rem; text-align:center; opacity:0.7;">📸 Лесные угодья Тоншаевского района, реальные участки компании</div>
+    </div>
+
+    <div class="ticker-3d">
+        <span>🔥 Работаем быстро и качественно • 🌲 Отборная древесина • 📦 Идеальный брус, который уже готов ехать к вам • ⚡ Мы всегда готовы дать обратную связь.</span>
+    </div>
+
+    <!-- Реквизиты неон -->
+    <div class="req-neon">
+        <i class="fas fa-tag"></i> <strong>ООО «Руслес»</strong><br>
+        ИНН 5235008279 / КПП 523501001 | ОГРН 1215200007516 от 03.03.2021<br>
+        Уставный капитал: 10 000 руб.<br>
+        Адрес: 606950, Нижегородская обл., Тоншаевский р-н, рп Тоншаево, Заречная ул, д. 33а<br>
+        Основной ОКВЭД: 02.20 — Лесозаготовки | Доп. ОКВЭД: 16.10 — Распиловка и строгание древесины
+    </div>
+
+    <!-- Форма -->
+    <div class="form-master">
+        <h3>🌲 Обсудить поставку или услуги распиловки</h3>
+        <form id="forestForm">
+            <input type="text" id="forestName" placeholder="Ваше имя / компания" required>
+            <input type="text" id="forestContact" placeholder="Телефон или e-mail" required>
+            <textarea rows="2" id="forestMsg" placeholder="Нужен пиломатериал или услуга: доска, брус, распиловка давальческого сырья"></textarea>
+            <button type="submit">Отправить заявку →</button>
+        </form>
+        <div id="forestStatus" style="margin-top:0.8rem;"></div>
+    </div>
+
+    <footer>
+        <p>© 2025 ООО «Руслес» — лесная индустрия нового поколения | Лесозаготовки, распиловка, поставки по РФ</p>
+    </footer>
+</main>
+
+<script>
+    // анимированный фон (canvas)
+    const canvas = document.getElementById('canvas-bg');
+    const ctx = canvas.getContext('2d');
+    let width, height;
+    function resizeCanvas() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = width;
+        canvas.height = height;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    let particles = [];
+    for (let i = 0; i < 80; i++) {
+        particles.push({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            radius: Math.random() * 2 + 1,
+            speedX: (Math.random() - 0.5) * 0.5,
+            speedY: (Math.random() - 0.5) * 0.5,
+            alpha: Math.random() * 0.5 + 0.2
+        });
+    }
+
+    function draw() {
+        if(!ctx) return;
+        ctx.clearRect(0, 0, width, height);
+        for(let p of particles) {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(212, 184, 106, ${p.alpha})`;
+            ctx.fill();
+            p.x += p.speedX;
+            p.y += p.speedY;
+            if(p.x < 0) p.x = width;
+            if(p.x > width) p.x = 0;
+            if(p.y < 0) p.y = height;
+            if(p.y > height) p.y = 0;
+        }
+        requestAnimationFrame(draw);
+    }
+    draw();
+
+    // карта — маркеры с подсказками
+    const markers = document.querySelectorAll('.map-marker');
+    const mapInfo = document.getElementById('mapInfo');
+    markers.forEach(m => {
+        m.addEventListener('mouseenter', () => {
+            const info = m.getAttribute('data-info');
+            mapInfo.innerHTML = `📍 ${info}`;
+            mapInfo.style.color = '#d4b86a';
+        });
+        m.addEventListener('mouseleave', () => {
+            mapInfo.innerHTML = '';
+        });
+    });
+
+    // форма
+    const form = document.getElementById('forestForm');
+    const statusDiv = document.getElementById('forestStatus');
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('forestName').value.trim();
+        const contact = document.getElementById('forestContact').value.trim();
+        if(!name || !contact) {
+            statusDiv.innerHTML = '❌ Заполните имя и контакт';
+            statusDiv.style.color = '#f5a623';
+            return;
+        }
+        statusDiv.innerHTML = '✅ Заявка принята! Менеджер свяжется в течение часа.';
+        statusDiv.style.color = '#d4b86a';
+        form.reset();
+        setTimeout(() => statusDiv.innerHTML = '', 4000);
+    });
+</script>
+</body>
+</html>
